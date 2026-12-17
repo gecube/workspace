@@ -45,6 +45,12 @@ a separate server. Without `DOCKER_HOST` there is no Docker here.
   when it starts. Nothing written inside comes back, and later changes on the
   host are not seen. Only paths under `/tmp` and `/home/dev` can be mounted.
   Use `docker cp` to get files out.
+- **Copies are held in memory, so keep them under about 100 MB.** kubedock
+  reads a whole `docker cp` archive or bind mount into memory, about nine
+  times its size. Past its limit it is killed, and a restarted kubedock
+  deletes every container of the workspace. For bigger data, fetch it inside
+  the container (`curl`, `git clone`) or copy it in parts. Speed is fine:
+  tens of MB/s, about a thousand small files a second.
 - **Network aliases need a known port.** `--network-alias db` resolves only if
   kubedock knows the container's ports: `docker pull` the image first, or pass
   `--expose <port>` or `-p`. Testcontainers and compose pull first.
