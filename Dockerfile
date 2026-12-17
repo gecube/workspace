@@ -14,6 +14,8 @@ ARG GO_SHA256=65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40
 ARG CODEX_VERSION=rust-v0.167.0
 ARG CODEX_SHA256=9d64836106d5b374e90ee4454c7ebcde7ca7106558bd7e41a34b9f26ebda251a
 ARG CLAUDE_CODE_VERSION=2.1.311
+ARG DOCKER_VERSION=29.10.2
+ARG DOCKER_SHA256=6813af07af22b513006ef8c5a06ce9de8e19342274fdd300999ebd11ef5501d9
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8
 
@@ -41,12 +43,27 @@ RUN curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_CODE_VERSION}" \
  && install -m 0755 "$(readlink -f /root/.local/bin/claude)" /usr/local/bin/claude \
  && rm -rf /root/.local /root/.claude /root/.claude.json /root/.cache
 
+# The docker CLI only, no daemon: where the pod sets DOCKER_HOST it talks to
+# kubedock, which runs each container as a pod of its own.
+RUN curl -fsSLo /tmp/docker.tgz "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz" \
+ && echo "${DOCKER_SHA256}  /tmp/docker.tgz" | sha256sum -c - \
+ && tar -xzf /tmp/docker.tgz -C /tmp docker/docker \
+ && install -m 0755 /tmp/docker/docker /usr/local/bin/docker \
+ && rm -rf /tmp/docker.tgz /tmp/docker
+
 COPY --from=agent /usr/bin/containerssh-agent /usr/bin/containerssh-agent
 
 RUN useradd --create-home --uid 1000 --shell /bin/bash dev
 COPY --chmod=0755 ws-init.sh /usr/local/bin/ws-init
 COPY --chmod=0644 ws-profile.sh /etc/profile.d/ws.sh
 COPY --chmod=0644 tmux.conf /etc/tmux.conf
+COPY --chmod=0755 ws-df.sh /usr/local/bin/ws-df
+# What every agent here should know about the workspace: Claude Code reads
+# the managed CLAUDE.md, Codex the AGENTS.md that ws-init links into ~/.codex.
+# The directories first: COPY --chmod would make them 0644 as well.
+RUN install -d -m 0755 /etc/workspace /etc/claude-code
+COPY --chmod=0644 AGENTS.md /etc/workspace/AGENTS.md
+COPY --chmod=0644 AGENTS.md /etc/claude-code/CLAUDE.md
 
 ENV PATH=/home/dev/.local/bin:/home/dev/go/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     DISABLE_AUTOUPDATER=1

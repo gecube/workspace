@@ -10,4 +10,11 @@ if [ ! -e "$H/.ws-initialized" ]; then
   touch "$H/.ws-initialized"
 fi
 
+# Codex reads its global instructions from ~/.codex/AGENTS.md: point it at the
+# workspace notes, unless the developer keeps a file of their own there.
+mkdir -p "$H/.codex" 2>/dev/null || true
+if [ ! -e "$H/.codex/AGENTS.md" ] && [ ! -L "$H/.codex/AGENTS.md" ]; then
+  ln -s /etc/workspace/AGENTS.md "$H/.codex/AGENTS.md" 2>/dev/null || true
+fi
+
 exec sleep infinity

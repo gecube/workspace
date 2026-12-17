@@ -11,6 +11,13 @@ into. Published as `ghcr.io/gecube/workspace`.
 - Go, Node, Python 3 with venv, build-essential
 - tmux, zsh, git, curl, jq, ripgrep, rsync, vim-tiny
 - the ContainerSSH guest agent and `sftp-server`
+- the `docker` CLI, without a daemon: the pod may set `DOCKER_HOST` to a
+  [kubedock](https://github.com/joyrex2001/kubedock) next to it
+- `ws-df`: the workspace's memory, `/tmp` and home against their limits, from
+  the URL in `WS_SELF_URL`
+- [`AGENTS.md`](AGENTS.md): what agents should know about the workspace, as
+  Claude Code's managed `/etc/claude-code/CLAUDE.md` and, linked by `ws-init`,
+  Codex's `~/.codex/AGENTS.md`
 
 Versions are the `ARG`s and `FROM` lines at the top of the `Dockerfile`;
 downloads are checked against their sha256.
