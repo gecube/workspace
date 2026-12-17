@@ -45,20 +45,17 @@ a separate server. Without `DOCKER_HOST` there is no Docker here.
   when it starts. Nothing written inside comes back, and later changes on the
   host are not seen. Only paths under `/tmp` and `/home/dev` can be mounted.
   Use `docker cp` to get files out.
-- **Copies are held in memory, so keep them under about 100 MB.** kubedock
-  reads a whole `docker cp` archive or bind mount into memory, about nine
-  times its size. Past its limit it is killed, and a restarted kubedock
-  deletes every container of the workspace. For bigger data, fetch it inside
-  the container (`curl`, `git clone`) or copy it in parts. Speed is fine:
-  tens of MB/s, about a thousand small files a second.
+- **Copies stream:** `docker cp` and bind mounts of hundreds of MB are fine, at
+  about 50-150 MB/s and a thousand small files a second.
 - **Network aliases need a known port.** `--network-alias db` resolves only if
   kubedock knows the container's ports: `docker pull` the image first, or pass
   `--expose <port>` or `-p`. Testcontainers and compose pull first.
 - **Starting can be slow:** a few seconds when a server is up, up to about
   three minutes when one has to be created. Give Testcontainers a startup
   timeout of at least four minutes.
-- **Clean up after yourself.** A container lives until it is removed or the
-  workspace restarts. Use `docker run --rm`, `docker rm -f`. Testcontainers'
+- **Clean up after yourself.** A container lives until it is removed: it
+  survives a restart of kubedock and of the workspace, and kubedock takes it
+  back with its ports. Use `docker run --rm`, `docker rm -f`. Testcontainers'
   Ryuk is off (`TESTCONTAINERS_RYUK_DISABLED=true`), so a test that was killed
   leaves its containers: find them with `docker ps -a` and remove them.
 - **Limits** for all containers of the workspace together: 30 containers,
