@@ -32,16 +32,25 @@ When `DOCKER_HOST` is set, `docker` talks to kubedock, not to a Docker daemon.
 kubedock runs each container as a Kubernetes pod of its own, under gVisor, on
 a separate server. Without `DOCKER_HOST` there is no Docker here.
 
-- **Works:** `docker run`, `create`, `start`, `stop`, `rm`, `exec`, `logs`,
-  `inspect`, `cp`, `ps`; published ports (`-p`) on `localhost`; Testcontainers.
-- **Does not work:** `docker build` (and compose `build:`), `--privileged`,
-  `--network host`, `--pid host`, devices, Docker in Docker. Build images
-  elsewhere and run them from a registry.
-- **Bind mounts are copied, not shared:** `-v /path:/dir` copies `/path` into
-  the container when it starts. Later changes on either side are not seen.
-- **Starting is slow:** the first container can take one to two minutes while
-  a server is created. Give Testcontainers a startup timeout of at least three
-  minutes.
+- **Works:** `docker run` (also `-d`, `--rm`), `create`, `start`, `stop`,
+  `rm`, `exec`, `logs`, `inspect`, `cp`, `ps`, `pull`; published ports (`-p`)
+  on `localhost`; networks with aliases; Testcontainers.
+- **Does not work:** `docker build` (the API answers 501), so neither does
+  compose `build:`. Build images elsewhere and run them from a registry.
+- **Ignored without an error:** `--privileged` and `--network host`; expect
+  the same of other host-level options (`--cap-add`, `--pid host`, devices).
+  The container starts, unprivileged and in its own network, so a test that
+  needs them fails later in a confusing way.
+- **Bind mounts are copies:** `-v /src:/dst` copies `/src` into the container
+  when it starts. Nothing written inside comes back, and later changes on the
+  host are not seen. Only paths under `/tmp` and `/home/dev` can be mounted.
+  Use `docker cp` to get files out.
+- **Network aliases need a known port.** `--network-alias db` resolves only if
+  kubedock knows the container's ports: `docker pull` the image first, or pass
+  `--expose <port>` or `-p`. Testcontainers and compose pull first.
+- **Starting can be slow:** a few seconds when a server is up, up to about
+  three minutes when one has to be created. Give Testcontainers a startup
+  timeout of at least four minutes.
 - **Clean up after yourself.** A container lives until it is removed or the
   workspace restarts. Use `docker run --rm`, `docker rm -f`. Testcontainers'
   Ryuk is off (`TESTCONTAINERS_RYUK_DISABLED=true`), so a test that was killed
